@@ -56,14 +56,17 @@ jobs:
           mkdir -p $GITHUB_WORKSPACE/ko $GITHUB_WORKSPACE/modlogs
           SYMS=""
           export ARCH=arm64 SUBARCH=arm64
-          for proj in mmrm-driver display-drivers audio-kernel camera-kernel video-driver cvp-kernel eva-kernel dataipa datarmnet; do
+          for proj in mmrm-driver display-drivers audio-kernel camera-kernel video-driver cvp-kernel eva-kernel dataipa datarmnet/core datarmnet-ext/aps datarmnet-ext/offload datarmnet-ext/perf datarmnet-ext/perf_tether datarmnet-ext/sch datarmnet-ext/shs datarmnet-ext/wlan; do
+            LOGN=$(echo $proj | tr / _)
             D=$MODS/$proj
             [ -d "$D" ] || continue
             ROOTS=$(grep -ohE '[A-Z_]+_ROOT[ ]*[:+]?=[ ]*\$\(KERNEL_SRC\)/\$\(M\)' $D/Makefile | sed -E 's/[ ]*[:+]?=.*//' | sort -u)
             OPTS=""
             for r in $ROOTS; do OPTS="$OPTS $r=$D"; done
+            CONF=$(ls $D/config/*waipio*conf 2>/dev/null | grep -v tui | head -1)
+            if [ -n "$CONF" ]; then OPTS="$OPTS $(sed -n 's/^export //p' $CONF | grep -v SYNC_FILE | sed 's/=y$/=m/' | tr '\n' ' ')"; fi
             echo "== $proj $OPTS"
-            make -C $KS O=$OUT ARCH=arm64 LLVM=1 CC=clang-14 LD=ld.lld-14 AR=llvm-ar-14 NM=llvm-nm-14 OBJCOPY=llvm-objcopy-14 OBJDUMP=llvm-objdump-14 STRIP=llvm-strip-14 CROSS_COMPILE=aarch64-linux-gnu- M=$D KBUILD_EXTRA_SYMBOLS="$SYMS" $OPTS KCFLAGS='-w -Wno-error' modules -j$(nproc) > $GITHUB_WORKSPACE/modlogs/$proj.log 2>&1
+            make -C $KS O=$OUT ARCH=arm64 LLVM=1 CC=clang-14 LD=ld.lld-14 AR=llvm-ar-14 NM=llvm-nm-14 OBJCOPY=llvm-objcopy-14 OBJDUMP=llvm-objdump-14 STRIP=llvm-strip-14 CROSS_COMPILE=aarch64-linux-gnu- M=$D KBUILD_EXTRA_SYMBOLS="$SYMS" $OPTS KCFLAGS="-w -Wno-error -I$KS" modules -j$(nproc) > $GITHUB_WORKSPACE/modlogs/$LOGN.log 2>&1
             echo "$proj exit $?" | tee -a $GITHUB_WORKSPACE/modlogs/summary.txt
             [ -f $D/Module.symvers ] && SYMS="$SYMS $D/Module.symvers"
             find $D -name '*.ko' -exec cp {} $GITHUB_WORKSPACE/ko/ \;
