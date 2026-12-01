@@ -77,6 +77,8 @@ jobs:
             find $D -name '*.ko' -exec cp {} $GITHUB_WORKSPACE/ko/ \;
           done
           find $OUT -name '*.ko' -exec cp {} $GITHUB_WORKSPACE/ko/ \;
+          for f in $GITHUB_WORKSPACE/ko/*.ko; do llvm-strip-14 --strip-debug $f; done
+          du -sh $GITHUB_WORKSPACE/ko
           mkdir -p $GITHUB_WORKSPACE/boot
           cp $OUT/arch/arm64/boot/Image $GITHUB_WORKSPACE/boot/ 
           find $OUT/arch/arm64/boot -name '*.dtb' -o -name '*.dtbo' | xargs -I{} cp {} $GITHUB_WORKSPACE/boot/
