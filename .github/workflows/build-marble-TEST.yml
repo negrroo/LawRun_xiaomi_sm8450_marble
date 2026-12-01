@@ -56,7 +56,7 @@ jobs:
           mkdir -p $GITHUB_WORKSPACE/ko $GITHUB_WORKSPACE/modlogs
           SYMS=""
           export ARCH=arm64 SUBARCH=arm64
-          for proj in mmrm-driver display-drivers audio-kernel camera-kernel video-driver cvp-kernel eva-kernel dataipa datarmnet/core datarmnet-ext/aps datarmnet-ext/offload datarmnet-ext/perf datarmnet-ext/perf_tether datarmnet-ext/sch datarmnet-ext/shs datarmnet-ext/wlan; do
+          for proj in mmrm-driver display-drivers audio-kernel camera-kernel video-driver cvp-kernel eva-kernel dataipa datarmnet/core datarmnet-ext/aps datarmnet-ext/offload datarmnet-ext/perf_tether datarmnet-ext/sch datarmnet-ext/shs datarmnet-ext/wlan; do
             LOGN=$(echo $proj | tr / _)
             D=$MODS/$proj
             [ -d "$D" ] || continue
@@ -64,7 +64,7 @@ jobs:
             OPTS=""
             for r in $ROOTS; do OPTS="$OPTS $r=$D"; done
             CONF=$(ls $D/config/*waipio*conf 2>/dev/null | grep -v tui | head -1)
-            if [ -n "$CONF" ]; then OPTS="$OPTS $(sed -n 's/^export //p' $CONF | grep -v SYNC_FILE | sed 's/=y$/=m/' | tr '\n' ' ')"; fi
+            if [ -n "$CONF" ]; then OPTS="$OPTS $(sed -n 's/^export //p' $CONF | grep -v SYNC_FILE | { if [ "$proj" = video-driver ]; then cat; else sed 's/=y$/=m/'; fi; } | tr '\n' ' ')"; fi
             INC=$(find $D -name '*.h' -printf '%h\n' | sort -u | sed 's/^/-I/' | tr '\n' ' ')
             case $proj in datarmnet-ext/*) INC="$INC $(find $MODS/datarmnet/core -name '*.h' -printf '%h\n' | sort -u | sed 's/^/-I/' | tr '\n' ' ')";; esac
             INC="$INC -I$KS/drivers/clk/qcom -I$KS/drivers/media/platform/msm/synx"
