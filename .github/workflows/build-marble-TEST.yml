@@ -68,9 +68,10 @@ jobs:
             INC=$(find $D -name '*.h' -printf '%h\n' | sort -u | sed 's/^/-I/' | tr '\n' ' ')
             case $proj in datarmnet-ext/*) INC="$INC $(find $MODS/datarmnet/core -name '*.h' -printf '%h\n' | sort -u | sed 's/^/-I/' | tr '\n' ' ')";; esac
             INC="$INC -I$KS/drivers/clk/qcom -I$KS/drivers/media/platform/msm/synx"
-            CH=""; [ -n "$CONF" ] && CH="-include ${CONF%.conf}conf.h"
+            CH=""; if [ -n "$CONF" ]; then if [ -f "${CONF%.conf}.h" ]; then CH="-include ${CONF%.conf}.h"; else CH="-include ${CONF%.conf}conf.h"; fi; fi
+            JN=$(nproc); [ "$proj" = audio-kernel ] && JN=1
             echo "== $proj $OPTS"
-            make -C $KS O=$OUT ARCH=arm64 LLVM=1 CC=clang-14 LD=ld.lld-14 AR=llvm-ar-14 NM=llvm-nm-14 OBJCOPY=llvm-objcopy-14 OBJDUMP=llvm-objdump-14 STRIP=llvm-strip-14 CROSS_COMPILE=aarch64-linux-gnu- M=$D KBUILD_EXTRA_SYMBOLS="$SYMS" $OPTS KCFLAGS="-w -Wno-error -I$KS $INC $CH" modules -j$(nproc) > $GITHUB_WORKSPACE/modlogs/$LOGN.log 2>&1
+            make -C $KS O=$OUT ARCH=arm64 LLVM=1 CC=clang-14 LD=ld.lld-14 AR=llvm-ar-14 NM=llvm-nm-14 OBJCOPY=llvm-objcopy-14 OBJDUMP=llvm-objdump-14 STRIP=llvm-strip-14 CROSS_COMPILE=aarch64-linux-gnu- M=$D KBUILD_EXTRA_SYMBOLS="$SYMS" $OPTS KCFLAGS="-w -Wno-error -I$KS $INC $CH" modules -j$JN > $GITHUB_WORKSPACE/modlogs/$LOGN.log 2>&1
             echo "$proj exit $?" | tee -a $GITHUB_WORKSPACE/modlogs/summary.txt
             [ -f $D/Module.symvers ] && SYMS="$SYMS $D/Module.symvers"
             find $D -name '*.ko' -exec cp {} $GITHUB_WORKSPACE/ko/ \;
